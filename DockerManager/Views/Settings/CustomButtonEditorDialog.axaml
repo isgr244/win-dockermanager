@@ -1,0 +1,76 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DockerManager.Views.Settings"
+        x:Class="DockerManager.Views.Settings.CustomButtonEditorDialog"
+        x:DataType="vm:CustomButtonEditorViewModel"
+        Title="カスタムボタン編集"
+        Width="520" Height="460"
+        MinWidth="400" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+
+  <DockPanel Margin="16">
+
+    <!-- 下部ボタン -->
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Command="{Binding CancelCommand}" Width="88" Padding="8,5">
+        <TextBlock Text="キャンセル"/>
+      </Button>
+      <Button Command="{Binding SaveCommand}" Width="88" Padding="8,5" Classes="accent">
+        <TextBlock Text="保存"/>
+      </Button>
+    </StackPanel>
+
+    <StackPanel Spacing="12">
+
+      <!-- ラベル -->
+      <StackPanel Spacing="4">
+        <TextBlock Text="ボタン名" FontSize="12" Foreground="#aaa"/>
+        <TextBox Text="{Binding Label}" Watermark="例: デプロイ" Padding="8,6"/>
+      </StackPanel>
+
+      <!-- アイコン画像 -->
+      <StackPanel Spacing="4">
+        <TextBlock Text="アイコン画像（任意）" FontSize="12" Foreground="#aaa"/>
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+          <TextBox Grid.Column="0" Text="{Binding IconPath}"
+                   Watermark="画像ファイルのパス (.png / .ico など)"
+                   Padding="8,6"/>
+          <Button Grid.Column="1" Command="{Binding BrowseIconCommand}" Padding="8,6">
+            <TextBlock Text="参照..."/>
+          </Button>
+          <Button Grid.Column="2" Command="{Binding ClearIconCommand}" Padding="8,6"
+                  IsVisible="{Binding IconPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="クリア"/>
+          </Button>
+        </Grid>
+        <!-- アイコンプレビュー -->
+        <Border IsVisible="{Binding IsIconValid}"
+                Width="40" Height="40" HorizontalAlignment="Left"
+                Background="#1e1e2e" CornerRadius="4" Padding="4">
+          <Image Source="{Binding IconPath}" Stretch="Uniform"/>
+        </Border>
+      </StackPanel>
+
+      <!-- コマンド -->
+      <StackPanel Spacing="4">
+        <TextBlock Text="実行コマンド" FontSize="12" Foreground="#aaa"/>
+        <TextBlock Text="バッチファイルのように複数行記述できます。各行を順番に実行します。"
+                   FontSize="11" Foreground="#666"/>
+        <TextBox Text="{Binding Commands}"
+                 AcceptsReturn="True"
+                 Height="160"
+                 FontFamily="Consolas,monospace"
+                 FontSize="13"
+                 Watermark="例:&#10;echo デプロイ開始&#10;docker compose -f C:\myapp\docker-compose.yml pull&#10;docker compose -f C:\myapp\docker-compose.yml up -d"
+                 Padding="8,6"
+                 TextWrapping="NoWrap"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+      </StackPanel>
+
+    </StackPanel>
+
+  </DockPanel>
+</Window>

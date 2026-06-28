@@ -1,0 +1,347 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DockerManager.Views.Settings"
+        xmlns:conv="using:DockerManager.Views"
+        x:Class="DockerManager.Views.Settings.SettingsDialog"
+        x:DataType="vm:SettingsViewModel"
+        Title="設定"
+        Width="760" Height="560"
+        MinWidth="600" MinHeight="440"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+
+  <!-- 右パネルのコンテンツテンプレート（型で自動解決） -->
+  <Window.DataTemplates>
+
+    <!-- WSL 設定（スキャンフォルダを含む） -->
+    <DataTemplate x:DataType="vm:WslSettingsNavItem">
+      <ScrollViewer>
+        <StackPanel Margin="24,20" Spacing="18">
+          <TextBlock Text="WSL 設定" FontSize="15" FontWeight="SemiBold"/>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="WSL ディストリビューション名" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <TextBox Text="{Binding WslDistribution}" PlaceholderText="Ubuntu"/>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="docker コマンドパス（WSL 内）" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <TextBlock Text="通常は「docker」のままで問題ありません。"
+                       FontSize="11"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+            <TextBox Text="{Binding WslDockerPath}" PlaceholderText="docker"/>
+          </StackPanel>
+
+          <!-- コマンドプレビュー -->
+          <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                  BorderThickness="1" CornerRadius="4" Padding="10,8">
+            <SelectableTextBlock
+              Text="{Binding WslDistribution, StringFormat='wsl.exe -d {0} --cd &lt;WSLパス&gt; -- docker compose ...'}"
+              FontFamily="Consolas,monospace" FontSize="12"
+              Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
+              TextWrapping="Wrap"/>
+          </Border>
+
+          <!-- 接続テスト -->
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,4,0,0">
+            <Button Grid.Column="0" Command="{Binding TestConnectionCommand}"
+                    IsEnabled="{Binding !IsTesting}" Padding="10,6">
+              <TextBlock Text="接続テスト"/>
+            </Button>
+            <Panel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{Binding ConnectionResult}" FontSize="12" TextWrapping="Wrap"
+                         Foreground="#4caf50" FontFamily="Consolas,monospace"
+                         IsVisible="{Binding ConnectionSuccess}"/>
+              <TextBlock Text="{Binding ConnectionResult}" FontSize="12" TextWrapping="Wrap"
+                         Foreground="#f44336" FontFamily="Consolas,monospace"
+                         IsVisible="{Binding !ConnectionSuccess}"/>
+            </Panel>
+          </Grid>
+
+          <!-- スキャンフォルダ -->
+          <TextBlock Text="スキャンフォルダ（WSL パス）" FontSize="13" FontWeight="SemiBold"
+                     Margin="0,6,0,0"/>
+
+          <!-- パス入力 + 追加 -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox Grid.Column="0" Text="{Binding NewFolderPath}"
+                     PlaceholderText="{Binding ScanFolderPlaceholder}"
+                     FontFamily="Consolas,monospace"/>
+            <Button Grid.Column="1" Command="{Binding AddFolderCommand}" Padding="8,6">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Data="{StaticResource IconFolderAdd}" Classes="small-icon"/>
+                <TextBlock Text="追加" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </Grid>
+
+          <!-- フォルダ一覧 -->
+          <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                  BorderThickness="1" CornerRadius="4" Height="120">
+            <ListBox ItemsSource="{Binding ScanFolders}"
+                     SelectedItem="{Binding SelectedFolder}"
+                     Background="Transparent" BorderThickness="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" Padding="4,3"
+                             FontSize="13" FontFamily="Consolas,monospace"/>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+
+          <Button Command="{Binding RemoveFolderCommand}" Padding="8,5"
+                  HorizontalAlignment="Left"
+                  IsEnabled="{Binding SelectedFolder, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconClose}" Classes="small-icon"/>
+              <TextBlock Text="選択したフォルダを削除" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- システムボタン -->
+    <DataTemplate x:DataType="vm:SystemButtonNavItem">
+      <ScrollViewer>
+        <StackPanel Margin="24,20" Spacing="18">
+          <TextBlock Text="{Binding DefaultLabel, StringFormat='システムボタン：{0}'}"
+                     FontSize="15" FontWeight="SemiBold"/>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="ボタン名" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <TextBox Text="{Binding Label}" PlaceholderText="ボタンに表示するラベル"/>
+          </StackPanel>
+
+          <CheckBox IsChecked="{Binding IsVisible}" Content="ツールバーに表示する"/>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="実行コマンド" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                    BorderThickness="1" CornerRadius="4" Padding="10,8">
+              <SelectableTextBlock Text="{Binding ExecuteCommand}"
+                                   FontFamily="Consolas,monospace" FontSize="13"
+                                   Foreground="{DynamicResource SystemControlHighlightAccentBrush}"/>
+            </Border>
+          </StackPanel>
+
+          <Button Command="{Binding ResetToDefaultCommand}" Padding="10,6"
+                  HorizontalContentAlignment="Center">
+            <TextBlock Text="デフォルトに戻す" HorizontalAlignment="Center"/>
+          </Button>
+
+          <TextBlock Text="{Binding DefaultLabel, StringFormat='デフォルト: {0} (表示あり)'}"
+                     FontSize="11"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <!-- カスタムボタン -->
+    <DataTemplate x:DataType="vm:CustomButtonNavItem">
+      <ScrollViewer>
+        <StackPanel Margin="24,20" Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Text="カスタムボタン"
+                       FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+              <Button Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).MoveUpCommand}"
+                      Padding="8,5" ToolTip.Tip="上へ移動"
+                      IsEnabled="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).CanMoveUp}">
+                <TextBlock Text="▲" FontSize="11"/>
+              </Button>
+              <Button Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).MoveDownCommand}"
+                      Padding="8,5" ToolTip.Tip="下へ移動"
+                      IsEnabled="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).CanMoveDown}">
+                <TextBlock Text="▼" FontSize="11"/>
+              </Button>
+              <Button Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveSelectedCommand}"
+                      Padding="8,5" ToolTip.Tip="このボタンを削除">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Data="{StaticResource IconTrash}" Classes="small-icon"/>
+                  <TextBlock Text="削除" VerticalAlignment="Center" FontSize="12"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="ボタン名" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <TextBox Text="{Binding Label}" PlaceholderText="例: デプロイ"/>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="アイコン画像（任意・カラー画像可）" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+              <TextBox Grid.Column="0" Text="{Binding IconPath}"
+                       PlaceholderText="画像ファイルのパス (.png / .ico など)"/>
+              <Button Grid.Column="1" Command="{Binding BrowseIconCommand}" Padding="8,6">
+                <TextBlock Text="参照..."/>
+              </Button>
+              <Button Grid.Column="2" Command="{Binding ClearIconCommand}" Padding="8,6"
+                      IsVisible="{Binding IconPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="クリア"/>
+              </Button>
+            </Grid>
+            <Border IsVisible="{Binding IsIconValid}"
+                    Width="40" Height="40" HorizontalAlignment="Left"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    CornerRadius="4" Padding="4">
+              <Image Source="{Binding IconPath, Converter={x:Static conv:BitmapFromPathConverter.Instance}}"
+                     Stretch="Uniform"/>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="実行コマンド" FontSize="12"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+            <TextBlock Text="バッチファイルのように複数行記述できます。各行を順番に実行します。"
+                       FontSize="11"
+                       Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+            <TextBox Text="{Binding Commands}"
+                     AcceptsReturn="True"
+                     Height="180"
+                     FontFamily="Consolas,monospace"
+                     FontSize="13"
+                     PlaceholderText="例:&#10;echo デプロイ開始&#10;docker compose -f C:\app\docker-compose.yml pull&#10;docker compose -f C:\app\docker-compose.yml up -d"
+                     TextWrapping="NoWrap"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+          </StackPanel>
+
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
+  </Window.DataTemplates>
+
+  <Window.Styles>
+    <Style Selector="ListBox#NavList ListBoxItem">
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+
+    <!-- 下部ボタンバー -->
+    <Border DockPanel.Dock="Bottom"
+            Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+            Padding="12,8">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Command="{Binding CancelCommand}" Width="88" Padding="8,5"
+                HorizontalContentAlignment="Center">
+          <TextBlock Text="キャンセル"/>
+        </Button>
+        <Button Command="{Binding SaveCommand}" Width="88" Padding="8,5" Classes="accent"
+                HorizontalContentAlignment="Center">
+          <TextBlock Text="保存" HorizontalAlignment="Center"/>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- メイン: 左ナビ ＋ 右コンテンツ -->
+    <Grid ColumnDefinitions="190,*">
+
+      <!-- 左ナビゲーション -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+              BorderThickness="0,0,1,0">
+        <DockPanel>
+
+          <!-- カスタムボタン追加ボタン（下部固定） -->
+          <Border DockPanel.Dock="Bottom" Padding="8,6"
+                  Background="{DynamicResource SystemControlBackgroundChromeLowBrush}">
+            <Button Command="{Binding AddCustomButtonCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                    CornerRadius="4" Padding="8,6">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="+" FontSize="14" FontWeight="Bold"
+                           Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
+                           VerticalAlignment="Center"/>
+                <TextBlock Text="カスタムボタンを追加"
+                           FontSize="12"
+                           Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
+                           VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </Border>
+
+          <!-- ナビリスト -->
+          <ListBox x:Name="NavList"
+                   ItemsSource="{Binding NavItems}"
+                   SelectedItem="{Binding SelectedNavItem}"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   Padding="0">
+            <ListBox.DataTemplates>
+
+              <!-- ヘッダー -->
+              <DataTemplate x:DataType="vm:NavHeaderItem">
+                <TextBlock Text="{Binding DisplayLabel}"
+                           FontSize="10" FontWeight="Bold"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                           Margin="10,10,0,2" IsHitTestVisible="False"/>
+              </DataTemplate>
+
+              <!-- WSL 設定 -->
+              <DataTemplate x:DataType="vm:WslSettingsNavItem">
+                <StackPanel Orientation="Horizontal" Spacing="8"
+                            Margin="10,6,8,6" VerticalAlignment="Center">
+                  <TextBlock Text="⚙" FontSize="13" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center" FontSize="13"/>
+                </StackPanel>
+              </DataTemplate>
+
+              <!-- システムボタン -->
+              <DataTemplate x:DataType="vm:SystemButtonNavItem">
+                <Grid ColumnDefinitions="*,10" Margin="10,6,8,6">
+                  <TextBlock Grid.Column="0" Text="{Binding DisplayLabel}"
+                             VerticalAlignment="Center" FontSize="13"/>
+                  <Ellipse Grid.Column="1" Width="6" Height="6"
+                           Fill="#4caf50" VerticalAlignment="Center"
+                           IsVisible="{Binding IsVisible}"
+                           ToolTip.Tip="表示中"/>
+                </Grid>
+              </DataTemplate>
+
+              <!-- カスタムボタン -->
+              <DataTemplate x:DataType="vm:CustomButtonNavItem">
+                <Grid ColumnDefinitions="20,*" Margin="10,6,8,6"
+                      ColumnSpacing="8" VerticalAlignment="Center">
+                  <Image Grid.Column="0"
+                         Source="{Binding IconPath, Converter={x:Static conv:BitmapFromPathConverter.Instance}}"
+                         Width="16" Height="16"
+                         IsVisible="{Binding HasIcon}" Stretch="Uniform"/>
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayLabel}"
+                             VerticalAlignment="Center" FontSize="13"/>
+                </Grid>
+              </DataTemplate>
+
+            </ListBox.DataTemplates>
+          </ListBox>
+
+        </DockPanel>
+      </Border>
+
+      <!-- 右コンテンツ（型で DataTemplate 解決） -->
+      <ContentControl Grid.Column="1" Content="{Binding SelectedNavItem}"/>
+
+    </Grid>
+
+  </DockPanel>
+</Window>

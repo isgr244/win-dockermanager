@@ -1,0 +1,375 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DockerManager.Views.Main"
+        xmlns:conv="using:DockerManager.Views"
+        x:Class="DockerManager.Views.Main.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Docker Manager"
+        Width="960" Height="660"
+        MinWidth="720" MinHeight="440">
+
+  <Window.Styles>
+    <Style Selector="Button.toolbar-btn">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="10,6"/>
+    </Style>
+    <Style Selector="Button.toolbar-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3a3a5c"/>
+    </Style>
+    <Style Selector="Button.toolbar-btn:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2a2a4c"/>
+    </Style>
+    <Style Selector="Button.toolbar-btn:disabled /template/ ContentPresenter">
+      <Setter Property="Opacity" Value="0.35"/>
+    </Style>
+    <Style Selector="Path.spinner">
+      <Style.Animations>
+        <Animation Duration="0:0:1" IterationCount="Infinite">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="0"/>
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="360"/>
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+
+    <!-- ツールバー -->
+    <Border DockPanel.Dock="Top" Background="#1e1e2e" Padding="6,4">
+      <StackPanel Orientation="Vertical" Spacing="2">
+
+        <!-- 1段目: システムボタン -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
+
+          <!-- 通常ボタン群（孤立プロジェクト選択時は非表示） -->
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding !IsOrphanSelected}">
+
+          <Button Classes="toolbar-btn" Command="{Binding RefreshCommand}"
+                  IsEnabled="{Binding !IsRefreshing}"
+                  ToolTip.Tip="スキャンして一覧を更新">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconRefresh}" Classes="toolbar-icon"
+                    IsVisible="{Binding !IsRefreshing}"/>
+              <Path Data="{StaticResource IconSpinner}" Classes="toolbar-icon spinner"
+                    IsVisible="{Binding IsRefreshing}"
+                    RenderTransformOrigin="0.5,0.5">
+                <Path.RenderTransform><RotateTransform/></Path.RenderTransform>
+              </Path>
+              <TextBlock Text="更新" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"
+                         IsVisible="{Binding !IsRefreshing}"/>
+              <TextBlock Text="更新中..." Foreground="#8899ff" VerticalAlignment="Center" FontSize="13"
+                         IsVisible="{Binding IsRefreshing}"/>
+            </StackPanel>
+          </Button>
+
+          <Rectangle Width="1" Fill="#3a3a5c" Margin="4,4"/>
+
+          <Button Classes="toolbar-btn" Command="{Binding StartSelectedCommand}"
+                  IsVisible="{Binding BtnStartVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="起動（コンソール表示）">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconPlay}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnStartLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="toolbar-btn" Command="{Binding StopSelectedCommand}"
+                  IsVisible="{Binding BtnStopVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="停止（コンソール表示）">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconStop}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnStopLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="toolbar-btn" Command="{Binding RestartSelectedCommand}"
+                  IsVisible="{Binding BtnRestartVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="再起動（コンソール表示）">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconRestart}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnRestartLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="toolbar-btn" Command="{Binding ShowLogsSelectedCommand}"
+                  IsVisible="{Binding BtnLogsVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="ログウィンドウを開く">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconLog}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnLogsLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Rectangle Width="1" Fill="#3a3a5c" Margin="4,4"/>
+
+          <Button Classes="toolbar-btn" Command="{Binding EditProjectInfoCommand}"
+                  IsVisible="{Binding BtnEditInfoVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="docker-manager.txt を編集（システム名・説明）">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconEdit}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnEditInfoLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="toolbar-btn" Command="{Binding OpenExplorerSelectedCommand}"
+                  IsVisible="{Binding BtnExplorerVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="エクスプローラーでプロジェクトフォルダを開く">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconFolder}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnExplorerLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="toolbar-btn" Command="{Binding OpenTerminalSelectedCommand}"
+                  IsVisible="{Binding BtnTerminalVisible}"
+                  IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="PowerShell をプロジェクトフォルダで開く">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconTerminal}" Classes="toolbar-icon"/>
+              <TextBlock Text="{Binding BtnTerminalLabel}" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          <Rectangle Width="1" Fill="#3a3a5c" Margin="4,4"/>
+
+          <Button Classes="toolbar-btn" Command="{Binding OpenSettingsCommand}"
+                  ToolTip.Tip="スキャンフォルダの設定">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconSettings}" Classes="toolbar-icon"/>
+              <TextBlock Text="設定" Foreground="#e0e0e0" VerticalAlignment="Center" FontSize="13"/>
+            </StackPanel>
+          </Button>
+
+          </StackPanel><!-- /通常ボタン群 -->
+
+          <!-- スキャン対象外プロジェクト選択時: 削除ボタンのみ表示 -->
+          <Button Classes="toolbar-btn" Command="{Binding DeleteOrphanProjectCommand}"
+                  IsVisible="{Binding IsOrphanSelected}"
+                  ToolTip.Tip="コンテナ・ネットワーク・ボリュームをすべて削除">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{StaticResource IconTrash}" Classes="toolbar-icon" Fill="#f44336"/>
+              <TextBlock Text="プロジェクト削除" Foreground="#f44336" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+            </StackPanel>
+          </Button>
+
+          </StackPanel>
+
+          <!-- Docker Desktop 状態 -->
+          <Border Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="9" Height="9" Fill="{Binding DockerDesktopStatusColor}" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding DockerDesktopStatusText}" Foreground="#bbb" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 2段目: カスタムボタン（1つ以上あるときのみ表示） -->
+        <ItemsControl ItemsSource="{Binding CustomButtons}"
+                      IsVisible="{Binding HasCustomButtons}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="2"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CustomButtonViewModel">
+              <Button Classes="toolbar-btn"
+                      Tag="{Binding}"
+                      Click="OnCustomButtonClick"
+                      ToolTip.Tip="{Binding Label}"
+                      IsEnabled="{Binding $parent[Window].((vm:MainViewModel)DataContext).CanExecuteCustomButton}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Image Source="{Binding IconPath, Converter={x:Static conv:BitmapFromPathConverter.Instance}}"
+                         Width="16" Height="16"
+                         IsVisible="{Binding HasIcon}"
+                         Stretch="Uniform" VerticalAlignment="Center"/>
+                  <Path Data="{StaticResource IconPlay}" Classes="toolbar-icon"
+                        IsVisible="{Binding !HasIcon}"/>
+                  <TextBlock Text="{Binding Label}" Foreground="#e0e0e0"
+                             VerticalAlignment="Center" FontSize="13"/>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+      </StackPanel>
+    </Border>
+
+    <!-- 更新中プログレスバー -->
+    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True"
+                 IsVisible="{Binding IsRefreshing}"
+                 Height="3" Foreground="#5c6bc0" Background="Transparent"/>
+
+    <!-- ステータスバー -->
+    <Border DockPanel.Dock="Bottom" Background="#2d2d3f" Padding="10,4">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#aaa" FontSize="12" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="更新中..." Foreground="#5c6bc0" FontSize="12"
+                   IsVisible="{Binding IsRefreshing}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+      </Grid>
+    </Border>
+
+    <!-- メインコンテンツ（一覧 + 詳細パネル） -->
+    <Grid RowDefinitions="*,5,200">
+
+      <!-- プロジェクト一覧 -->
+      <DataGrid Grid.Row="0"
+                ItemsSource="{Binding Projects}"
+                SelectedItem="{Binding SelectedProject}"
+                IsReadOnly="True"
+                GridLinesVisibility="Horizontal"
+                AutoGenerateColumns="False"
+                CanUserResizeColumns="True"
+                CanUserSortColumns="True">
+
+        <!-- 孤立プロジェクト行をグレーアウト -->
+        <DataGrid.Styles>
+          <Style Selector="DataGridRow" x:DataType="vm:ProjectViewModel">
+            <Setter Property="Opacity" Value="{Binding RowOpacity}"/>
+          </Style>
+        </DataGrid.Styles>
+
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="状態" Width="90" CanUserSort="False">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:ProjectViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="6"
+                            VerticalAlignment="Center" Margin="6,0">
+                  <Ellipse Width="9" Height="9" Fill="{Binding StatusColor}"/>
+                  <TextBlock Text="{Binding StatusText}" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="システム名" Binding="{Binding Name}" Width="200"/>
+          <DataGridTextColumn Header="説明" Binding="{Binding Description}" Width="220"/>
+          <DataGridTextColumn Header="パス" Binding="{Binding Directory}" Width="*"/>
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <!-- GridSplitter -->
+      <GridSplitter Grid.Row="1"
+                    Background="#2d2d3f"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    ResizeDirection="Rows"/>
+
+      <!-- 詳細パネル -->
+      <Border Grid.Row="2" Background="#12121e">
+        <DockPanel>
+
+          <!-- 詳細ヘッダー -->
+          <Border DockPanel.Dock="Top" Background="#1e1e2e" Padding="12,6">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="サービス詳細" Foreground="#888" FontSize="12" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding SelectedProject.Name}"
+                           Foreground="#ccc" FontSize="13" FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+              </StackPanel>
+              <!-- ローディングインジケーター -->
+              <ProgressBar Grid.Column="1" IsIndeterminate="True"
+                           IsVisible="{Binding IsLoadingServices}"
+                           Width="80" Height="3"
+                           Foreground="#5c6bc0" Background="Transparent"
+                           VerticalAlignment="Center" Margin="0,0,4,0"/>
+            </Grid>
+          </Border>
+
+          <!-- 未選択 or サービスなし -->
+          <TextBlock DockPanel.Dock="Top"
+                     Text="プロジェクトを選択するとサービス情報が表示されます"
+                     Foreground="#555" FontSize="13"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Margin="0,20"
+                     IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}"/>
+
+          <!-- サービス一覧 -->
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding SelectedServices}" Margin="8,6">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ServiceInfoViewModel">
+                  <Border Margin="0,3" Padding="10,8"
+                          Background="#1a1a2e" CornerRadius="6">
+                    <Grid ColumnDefinitions="12,140,100,*">
+
+                      <!-- 状態ドット -->
+                      <Ellipse Grid.Column="0" Width="8" Height="8"
+                               Fill="{Binding StateColor}"
+                               VerticalAlignment="Center"/>
+
+                      <!-- サービス名 -->
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding ServiceName}"
+                                 Foreground="#d0d0d0" FontSize="13"
+                                 FontFamily="Consolas,monospace"
+                                 VerticalAlignment="Center"
+                                 Margin="8,0,0,0"/>
+
+                      <!-- 状態テキスト -->
+                      <TextBlock Grid.Column="2"
+                                 Text="{Binding StateText}"
+                                 Foreground="{Binding StateColor}"
+                                 FontSize="12"
+                                 VerticalAlignment="Center"/>
+
+                      <!-- ポート・URL -->
+                      <ItemsControl Grid.Column="3" ItemsSource="{Binding Ports}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10"/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:PortViewModel">
+                            <Panel>
+                              <!-- Web ポート → リンクボタン -->
+                              <Button Classes="link-btn"
+                                      Command="{Binding OpenCommand}"
+                                      IsVisible="{Binding IsWebPort}"
+                                      ToolTip.Tip="{Binding Url}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                  <TextBlock Text="{Binding DisplayText}" FontSize="12"/>
+                                  <TextBlock Text="↗" FontSize="10" Foreground="#4a7cf0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                              </Button>
+                              <!-- 非Webポート → テキストのみ -->
+                              <TextBlock Text="{Binding DisplayText}"
+                                         FontSize="12" Foreground="#888"
+                                         FontFamily="Consolas,monospace"
+                                         VerticalAlignment="Center"
+                                         IsVisible="{Binding !IsWebPort}"/>
+                            </Panel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+        </DockPanel>
+      </Border>
+
+    </Grid>
+
+  </DockPanel>
+</Window>

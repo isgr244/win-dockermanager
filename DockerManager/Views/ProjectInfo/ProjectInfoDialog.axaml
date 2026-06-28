@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DockerManager.Views.ProjectInfo"
+        x:Class="DockerManager.Views.ProjectInfo.ProjectInfoDialog"
+        x:DataType="vm:ProjectInfoViewModel"
+        Title="{Binding WindowTitle}"
+        Width="520" Height="280"
+        MinWidth="400" MinHeight="220"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+
+  <DockPanel Margin="16">
+
+    <!-- 下部ボタン -->
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
+                HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
+      <Button Command="{Binding CancelCommand}" Width="90" Padding="8,5">
+        <TextBlock Text="キャンセル" VerticalAlignment="Center"/>
+      </Button>
+      <Button Command="{Binding SaveCommand}" Width="90" Padding="8,5" Classes="accent">
+        <TextBlock Text="保存" VerticalAlignment="Center"/>
+      </Button>
+    </StackPanel>
+
+    <!-- 保存先パスのヒント -->
+    <TextBlock DockPanel.Dock="Bottom"
+               Text="{Binding InfoFileHint}"
+               Foreground="#777" FontSize="11"
+               Margin="0,6,0,0"/>
+
+    <!-- フォーム -->
+    <StackPanel Spacing="14">
+
+      <StackPanel Spacing="4">
+        <TextBlock Text="システム名" FontSize="12" Foreground="#aaa"/>
+        <TextBox Text="{Binding Name}"
+                 Watermark="例: My App"
+                 FontSize="14"
+                 Padding="8,6"/>
+      </StackPanel>
+
+      <StackPanel Spacing="4">
+        <TextBlock Text="説明（省略可）" FontSize="12" Foreground="#aaa"/>
+        <TextBox Text="{Binding Description}"
+                 Watermark="例: フロントエンド + API サーバー構成"
+                 FontSize="13"
+                 Padding="8,6"
+                 Height="72"
+                 AcceptsReturn="True"
+                 TextWrapping="Wrap"/>
+      </StackPanel>
+
+    </StackPanel>
+
+  </DockPanel>
+</Window>

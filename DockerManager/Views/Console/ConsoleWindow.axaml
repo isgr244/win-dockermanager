@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DockerManager.Views.Console"
+        x:Class="DockerManager.Views.Console.ConsoleWindow"
+        x:DataType="vm:ConsoleViewModel"
+        Title="{Binding Title}"
+        Width="700" Height="450"
+        MinWidth="500" MinHeight="300"
+        Background="#0d0d1a">
+
+  <DockPanel>
+
+    <!-- ステータスバー（下） -->
+    <Border DockPanel.Dock="Bottom" Background="#1e1e2e" Padding="10,6">
+      <Grid ColumnDefinitions="*,Auto">
+
+        <!-- 完了メッセージ -->
+        <TextBlock Grid.Column="0"
+                   Text="{Binding ExitMessage}"
+                   Foreground="#8bc34a"
+                   FontFamily="Consolas,monospace"
+                   FontSize="13"
+                   VerticalAlignment="Center"/>
+
+        <!-- キャンセル / 閉じる -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Content="キャンセル"
+                  Command="{Binding CancelCommand}"
+                  IsVisible="{Binding IsRunning}"
+                  Padding="12,5"/>
+          <Button Content="閉じる"
+                  IsVisible="{Binding !IsRunning}"
+                  Classes="accent"
+                  Padding="12,5"
+                  Click="CloseButton_Click"/>
+        </StackPanel>
+
+      </Grid>
+    </Border>
+
+    <!-- プログレスバー（実行中のみ表示） -->
+    <ProgressBar DockPanel.Dock="Bottom"
+                 IsIndeterminate="True"
+                 IsVisible="{Binding IsRunning}"
+                 Height="3"
+                 Foreground="#5c6bc0"
+                 Background="Transparent"/>
+
+    <!-- コンソール出力 -->
+    <ScrollViewer x:Name="Scroller"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto"
+                  Background="#0d0d1a">
+      <SelectableTextBlock Text="{Binding Text}"
+                           FontFamily="Consolas,Menlo,monospace"
+                           FontSize="12"
+                           Foreground="#c8c8c8"
+                           TextWrapping="NoWrap"
+                           Margin="10,6"/>
+    </ScrollViewer>
+
+  </DockPanel>
+</Window>
